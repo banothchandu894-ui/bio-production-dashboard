@@ -558,9 +558,32 @@ const SUBSTRATES = [
 
 let charts = [];
 
-// ── DRAG & DROP ──
+// ── AUTOMATIC DATASET LOADING + MANUAL UPLOAD FALLBACK ──
 const dropZone = document.getElementById('drop-zone');
 const fileInput = document.getElementById('file-input');
+const DATASET_FILE = 'biogas_dataset.csv';
+
+// Automatically load the CSV stored beside index.html.
+// On GitHub Pages, keep index.html and biogas_dataset.csv in the same folder.
+window.addEventListener('DOMContentLoaded', () => {
+  loadBundledDataset();
+});
+
+async function loadBundledDataset() {
+  document.getElementById('loader').classList.add('active');
+  try {
+    const response = await fetch(DATASET_FILE, { cache: 'no-store' });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const csvText = await response.text();
+    const data = parseCSV(csvText);
+    if (!data.rows.length) throw new Error('Dataset is empty');
+    buildDashboard(data, DATASET_FILE);
+  } catch (err) {
+    console.warn('Automatic dataset loading failed:', err);
+    document.getElementById('loader').classList.remove('active');
+    // Keep the upload screen visible so the user can manually select the CSV.
+  }
+}
 
 dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
 dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
