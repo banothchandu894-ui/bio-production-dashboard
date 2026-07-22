@@ -1,0 +1,962 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Biogas Production Analysis — 2020–2024</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;1,300&family=DM+Mono:wght@400;500&display=swap');
+
+  :root {
+    --bg: #0d1117;
+    --surface: #161b22;
+    --surface2: #1c2128;
+    --border: rgba(255,255,255,0.08);
+    --accent: #00e5a0;
+    --accent2: #3b82f6;
+    --accent3: #f59e0b;
+    --accent4: #ef4444;
+    --accent5: #a78bfa;
+    --text: #e6edf3;
+    --muted: #8b949e;
+    --card-r: 12px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+
+  /* ── UPLOAD SCREEN ── */
+  #upload-screen {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem;
+    background: radial-gradient(ellipse at 50% 30%, rgba(0,229,160,0.08) 0%, transparent 60%);
+  }
+
+  .upload-logo {
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 2rem;
+  }
+
+  .upload-title {
+    font-size: clamp(28px, 5vw, 52px);
+    font-weight: 300;
+    text-align: center;
+    line-height: 1.2;
+    margin-bottom: 0.5rem;
+  }
+
+  .upload-title span { font-weight: 600; color: var(--accent); }
+
+  .upload-sub {
+    font-size: 15px;
+    color: var(--muted);
+    text-align: center;
+    margin-bottom: 3rem;
+    max-width: 480px;
+    line-height: 1.6;
+  }
+
+  .drop-zone {
+    width: 100%;
+    max-width: 500px;
+    border: 1.5px dashed rgba(0,229,160,0.35);
+    border-radius: 16px;
+    padding: 3rem 2rem;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    background: rgba(0,229,160,0.03);
+  }
+  .drop-zone:hover, .drop-zone.drag-over {
+    border-color: var(--accent);
+    background: rgba(0,229,160,0.07);
+  }
+
+  .drop-icon { font-size: 40px; margin-bottom: 1rem; }
+
+  .drop-zone p { color: var(--muted); font-size: 14px; line-height: 1.7; }
+  .drop-zone strong { color: var(--text); font-weight: 500; }
+
+  .btn-upload {
+    display: inline-block;
+    margin-top: 1.25rem;
+    padding: 10px 28px;
+    background: var(--accent);
+    color: #0d1117;
+    border: none;
+    border-radius: 8px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity 0.15s;
+  }
+  .btn-upload:hover { opacity: 0.85; }
+
+  #file-input { display: none; }
+
+  .upload-note {
+    margin-top: 1.5rem;
+    font-size: 12px;
+    color: var(--muted);
+    text-align: center;
+  }
+  .upload-note code {
+    font-family: 'DM Mono', monospace;
+    background: var(--surface2);
+    padding: 2px 6px;
+    border-radius: 4px;
+    color: var(--accent);
+  }
+
+  .loader-overlay {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(13,17,23,0.9);
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 16px;
+    z-index: 100;
+  }
+  .loader-overlay.active { display: flex; }
+  .spinner {
+    width: 40px; height: 40px;
+    border: 3px solid rgba(0,229,160,0.2);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loader-text { color: var(--muted); font-size: 14px; }
+
+  /* ── DASHBOARD ── */
+  #dashboard { display: none; }
+
+  .top-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1rem 1.5rem;
+    border-bottom: 1px solid var(--border);
+    position: sticky; top: 0;
+    background: rgba(13,17,23,0.92);
+    backdrop-filter: blur(12px);
+    z-index: 50;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+
+  .brand {
+    display: flex; align-items: center; gap: 10px;
+  }
+  .brand-dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 10px var(--accent);
+  }
+  .brand-name {
+    font-size: 14px; font-weight: 600;
+    letter-spacing: 0.04em;
+    color: var(--text);
+  }
+  .brand-sub {
+    font-size: 11px; color: var(--muted);
+    font-weight: 400;
+    margin-left: 4px;
+  }
+
+  .top-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+  .data-tag {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--accent);
+    background: rgba(0,229,160,0.08);
+    border: 1px solid rgba(0,229,160,0.2);
+    padding: 4px 10px;
+    border-radius: 20px;
+  }
+
+  .btn-reset {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 12px;
+    color: var(--muted);
+    background: transparent;
+    border: 1px solid var(--border);
+    padding: 5px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .btn-reset:hover { color: var(--text); border-color: rgba(255,255,255,0.2); }
+
+  .main { padding: 1.5rem; max-width: 1400px; margin: 0 auto; }
+
+  /* ── SECTION HEADING ── */
+  .section-label {
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 12px;
+    margin-top: 2rem;
+    padding-left: 2px;
+    border-left: 2px solid var(--accent);
+    padding-left: 10px;
+  }
+
+  /* ── KPI GRID ── */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 12px;
+    margin-bottom: 1rem;
+  }
+
+  .kpi {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--card-r);
+    padding: 16px;
+    position: relative;
+    overflow: hidden;
+  }
+  .kpi::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0;
+    height: 2px;
+  }
+  .kpi.green::before { background: var(--accent); }
+  .kpi.blue::before { background: var(--accent2); }
+  .kpi.amber::before { background: var(--accent3); }
+  .kpi.red::before { background: var(--accent4); }
+  .kpi.purple::before { background: var(--accent5); }
+
+  .kpi-label { font-size: 11px; color: var(--muted); margin-bottom: 6px; font-weight: 500; }
+  .kpi-val { font-size: 26px; font-weight: 300; color: var(--text); font-family: 'DM Mono', monospace; }
+  .kpi-unit { font-size: 12px; color: var(--muted); margin-top: 3px; }
+  .kpi-delta {
+    font-size: 11px;
+    margin-top: 6px;
+    font-family: 'DM Mono', monospace;
+  }
+  .kpi-delta.up { color: var(--accent); }
+  .kpi-delta.down { color: var(--accent4); }
+
+  /* ── CHART GRID ── */
+  .chart-grid { display: grid; gap: 14px; }
+  .chart-grid-2 { grid-template-columns: 1fr 1fr; }
+  .chart-grid-3 { grid-template-columns: 1fr 1fr 1fr; }
+  .chart-grid-12 { grid-template-columns: 1.4fr 1fr; }
+
+  .chart-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--card-r);
+    padding: 18px;
+  }
+  .chart-card.span-2 { grid-column: span 2; }
+
+  .chart-title {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text);
+    margin-bottom: 4px;
+  }
+  .chart-desc {
+    font-size: 11px;
+    color: var(--muted);
+    margin-bottom: 14px;
+  }
+
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 10px;
+    margin-bottom: 10px;
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .legend-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .legend-sq {
+    width: 10px; height: 10px;
+    border-radius: 2px;
+    flex-shrink: 0;
+  }
+
+  /* ── YEAR TABS ── */
+  .year-tabs {
+    display: flex; gap: 6px; flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .year-tab {
+    padding: 5px 14px;
+    font-size: 12px;
+    font-weight: 500;
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    transition: all 0.15s;
+  }
+  .year-tab:hover { color: var(--text); }
+  .year-tab.active {
+    background: rgba(0,229,160,0.12);
+    border-color: rgba(0,229,160,0.4);
+    color: var(--accent);
+  }
+
+  /* ── STATS TABLE ── */
+  .stats-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .stats-table th {
+    text-align: left;
+    padding: 8px 10px;
+    color: var(--muted);
+    font-weight: 500;
+    border-bottom: 1px solid var(--border);
+    font-size: 11px;
+    letter-spacing: 0.04em;
+  }
+  .stats-table td {
+    padding: 8px 10px;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+  }
+  .stats-table tr:last-child td { border-bottom: none; }
+  .stats-table td:first-child { font-family: 'DM Sans', sans-serif; color: var(--muted); font-size: 11px; }
+  .mono-val { color: var(--accent); }
+
+  /* ── SUBSTRATE BARS ── */
+  .substrate-row {
+    display: flex; align-items: center; gap: 10px;
+    margin-bottom: 8px;
+  }
+  .substrate-name { font-size: 11px; color: var(--muted); width: 110px; flex-shrink: 0; }
+  .substrate-bar-wrap { flex: 1; background: rgba(255,255,255,0.05); border-radius: 3px; height: 8px; }
+  .substrate-bar { height: 8px; border-radius: 3px; transition: width 0.4s ease; }
+  .substrate-val { font-size: 11px; font-family: 'DM Mono', monospace; color: var(--muted); width: 52px; text-align: right; }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 900px) {
+    .chart-grid-2, .chart-grid-3, .chart-grid-12 { grid-template-columns: 1fr; }
+    .chart-card.span-2 { grid-column: span 1; }
+  }
+  @media (max-width: 600px) {
+    .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+    .main { padding: 1rem; }
+  }
+</style>
+</head>
+<body>
+
+<!-- LOADER -->
+<div class="loader-overlay" id="loader">
+  <div class="spinner"></div>
+  <div class="loader-text">Processing dataset…</div>
+</div>
+
+<!-- UPLOAD SCREEN -->
+<div id="upload-screen">
+  <div class="upload-logo">Biogas Research Dashboard</div>
+  <h1 class="upload-title">Computational Data Analysis<br><span>Biogas Production</span></h1>
+  <p class="upload-sub">Year-by-year comparison 2020–2024. Upload your dataset and the dashboard auto-computes all statistics and charts.</p>
+
+  <div class="drop-zone" id="drop-zone">
+    <div class="drop-icon">📂</div>
+    <p><strong>Drop your CSV file here</strong><br>or click to browse</p>
+    <button class="btn-upload" onclick="document.getElementById('file-input').click()">Choose CSV File</button>
+    <input type="file" id="file-input" accept=".csv">
+  </div>
+
+  <p class="upload-note">
+    Expected columns: <code>Year</code>, <code>biogas_production</code>, substrate columns, <code>Temperature (C)</code>, <code>Digester Temp (C)</code>, <code>C/N Ratio</code>, <code>Humidity (%)</code>
+  </p>
+</div>
+
+<!-- DASHBOARD -->
+<div id="dashboard">
+
+  <div class="top-bar">
+    <div class="brand">
+      <div class="brand-dot"></div>
+      <div>
+        <span class="brand-name">Biogas Production Analysis</span>
+        <span class="brand-sub">2020 – 2024 | Last 5 Years</span>
+      </div>
+    </div>
+    <div class="top-right">
+      <div class="data-tag" id="data-tag">— records loaded</div>
+      <button class="btn-reset" onclick="resetDashboard()">↩ Load new file</button>
+    </div>
+  </div>
+
+  <div class="main">
+
+    <div class="section-label">Overview — 5-year summary</div>
+    <div class="kpi-grid" id="kpi-grid"></div>
+
+    <div class="section-label">Annual biogas production trend</div>
+    <div class="chart-grid chart-grid-12">
+      <div class="chart-card">
+        <div class="chart-title">Yearly average biogas output (m³/day)</div>
+        <div class="chart-desc">Mean daily biogas production per year — 2020 to 2024</div>
+        <div style="position:relative;height:240px">
+          <canvas id="trendChart" role="img" aria-label="Bar chart of yearly average biogas production 2020 to 2024"></canvas>
+        </div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Year-over-year growth (%)</div>
+        <div class="chart-desc">Percentage change in avg. biogas production vs. prior year</div>
+        <div style="position:relative;height:240px">
+          <canvas id="growthChart" role="img" aria-label="Bar chart showing year-over-year growth percentage"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-label">Monthly production profile</div>
+    <div class="chart-grid" style="grid-template-columns:1fr;">
+      <div class="chart-card">
+        <div class="chart-title">Monthly average biogas production by year</div>
+        <div class="chart-desc">Seasonal variation across all 12 months — each line = one year</div>
+        <div class="legend" id="monthly-legend"></div>
+        <div style="position:relative;height:260px">
+          <canvas id="monthlyChart" role="img" aria-label="Multi-line chart of monthly biogas production for 5 years"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-label">Substrate feed analysis</div>
+    <div class="chart-grid chart-grid-2">
+      <div class="chart-card">
+        <div class="chart-title">Avg. substrate input — all 5 years (kg/day)</div>
+        <div class="chart-desc">Mean daily feed quantity per substrate type</div>
+        <div id="substrate-bars" style="margin-top:8px"></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Substrate mix by year (stacked)</div>
+        <div class="chart-desc">Relative proportion of each substrate per year</div>
+        <div style="position:relative;height:280px">
+          <canvas id="substrateChart" role="img" aria-label="Stacked bar chart of substrate mix by year"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-label">Environmental & operational parameters</div>
+    <div class="chart-grid chart-grid-3">
+      <div class="chart-card">
+        <div class="chart-title">Digester temperature (°C)</div>
+        <div class="chart-desc">Yearly average digester operating temp</div>
+        <div style="position:relative;height:180px">
+          <canvas id="digestTempChart" role="img" aria-label="Line chart of digester temperature by year"></canvas>
+        </div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">C/N ratio</div>
+        <div class="chart-desc">Carbon-to-nitrogen ratio trend</div>
+        <div style="position:relative;height:180px">
+          <canvas id="cnChart" role="img" aria-label="Line chart of C/N ratio by year"></canvas>
+        </div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Electricity usage (kWh)</div>
+        <div class="chart-desc">Avg. daily electricity consumption</div>
+        <div style="position:relative;height:180px">
+          <canvas id="elecChart" role="img" aria-label="Line chart of electricity usage by year"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-label">Year-by-year statistical comparison</div>
+    <div class="chart-grid chart-grid-2">
+      <div class="chart-card">
+        <div class="chart-title">Production distribution by year (box-style)</div>
+        <div class="chart-desc">Min / avg / max biogas output per year</div>
+        <div style="position:relative;height:240px">
+          <canvas id="rangeChart" role="img" aria-label="Floating bar chart showing min, average, max biogas production per year"></canvas>
+        </div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Detailed yearly statistics</div>
+        <div class="chart-desc">Complete summary for each year 2020–2024</div>
+        <table class="stats-table" id="stats-table"></table>
+      </div>
+    </div>
+
+    <div class="section-label">Correlation analysis</div>
+    <div class="chart-grid chart-grid-2">
+      <div class="chart-card">
+        <div class="chart-title">Biogas output vs. ambient temperature</div>
+        <div class="chart-desc">Monthly averages across all years — warmer = higher yield?</div>
+        <div style="position:relative;height:220px">
+          <canvas id="tempCorrelChart" role="img" aria-label="Scatter plot of biogas production vs ambient temperature"></canvas>
+        </div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Humidity vs. biogas output</div>
+        <div class="chart-desc">Effect of relative humidity on production volume</div>
+        <div style="position:relative;height:220px">
+          <canvas id="humidCorrelChart" role="img" aria-label="Scatter plot of biogas production vs humidity"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <p style="text-align:center;font-size:11px;color:var(--muted);margin-top:2rem;margin-bottom:1rem;padding-top:1rem;border-top:1px solid var(--border)">
+      Biogas Production Computational Analysis · Dataset: 2020–2024 · Last 5 Years
+    </p>
+  </div>
+</div>
+
+<script>
+// ── COLOUR PALETTE ──
+const YEARS = ['2020','2021','2022','2023','2024'];
+const YEAR_COLORS = ['#00e5a0','#3b82f6','#f59e0b','#ef4444','#a78bfa'];
+const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+const SUBSTRATES = [
+  { key: 'Pig Manure (kg)',        label: 'Pig Manure',       color: '#3b82f6' },
+  { key: 'Kitchen Food Waste (kg)',label: 'Kitchen Waste',    color: '#00e5a0' },
+  { key: 'Chicken Litter (kg)',    label: 'Chicken Litter',   color: '#f59e0b' },
+  { key: 'Cassava (kg)',           label: 'Cassava',          color: '#ef4444' },
+  { key: 'Bagasse Feed (kg)',      label: 'Bagasse',          color: '#a78bfa' },
+  { key: 'Energy Grass (kg)',      label: 'Energy Grass',     color: '#06b6d4' },
+  { key: 'Banana Shafts (kg)',     label: 'Banana Shafts',    color: '#f97316' },
+  { key: 'Alcohol Waste (kg)',     label: 'Alcohol Waste',    color: '#10b981' },
+  { key: 'Municipal Residue (kg)', label: 'Municipal Res.',   color: '#8b5cf6' },
+  { key: 'Fish Waste (kg)',        label: 'Fish Waste',       color: '#ec4899' },
+];
+
+let charts = [];
+
+// ── DRAG & DROP ──
+const dropZone = document.getElementById('drop-zone');
+const fileInput = document.getElementById('file-input');
+
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+dropZone.addEventListener('drop', e => {
+  e.preventDefault();
+  dropZone.classList.remove('drag-over');
+  if (e.dataTransfer.files[0]) processFile(e.dataTransfer.files[0]);
+});
+dropZone.addEventListener('click', () => fileInput.click());
+fileInput.addEventListener('change', e => { if (e.target.files[0]) processFile(e.target.files[0]); });
+
+function processFile(file) {
+  document.getElementById('loader').classList.add('active');
+  const reader = new FileReader();
+  reader.onload = e => {
+    setTimeout(() => {
+      try {
+        const data = parseCSV(e.target.result);
+        buildDashboard(data, file.name);
+      } catch(err) {
+        alert('Error reading CSV: ' + err.message);
+        document.getElementById('loader').classList.remove('active');
+      }
+    }, 300);
+  };
+  reader.readAsText(file);
+}
+
+// ── CSV PARSER ──
+function parseCSV(text) {
+  const lines = text.trim().split('\n');
+  const headers = lines[0].split(',').map(h => h.trim());
+  const rows = [];
+  for (let i = 1; i < lines.length; i++) {
+    const vals = lines[i].split(',');
+    if (vals.length < 3) continue;
+    const row = {};
+    headers.forEach((h, idx) => { row[h] = vals[idx] ? vals[idx].trim() : ''; });
+    rows.push(row);
+  }
+  return { headers, rows };
+}
+
+// ── STATS ──
+function mean(arr) { return arr.length ? arr.reduce((a,b) => a+b, 0) / arr.length : 0; }
+function stddev(arr) {
+  const m = mean(arr);
+  return Math.sqrt(arr.reduce((a,b) => a + (b-m)**2, 0) / arr.length);
+}
+
+function buildStats(rows) {
+  const byYear = {};
+  YEARS.forEach(y => { byYear[y] = { biogas:[], temp:[], digestTemp:[], humidity:[], cn:[], elec:[], rainfall:[] }; SUBSTRATES.forEach(s => { byYear[y][s.key] = []; }); });
+
+  const monthlyByYear = {};
+  YEARS.forEach(y => { monthlyByYear[y] = {}; for(let m=1;m<=12;m++) monthlyByYear[y][m] = []; });
+
+  const correlTemp = [], correlHumid = [];
+
+  rows.forEach(r => {
+    const y = r['Year'];
+    if (!YEARS.includes(y)) return;
+    const bg = parseFloat(r['biogas_production']);
+    if (isNaN(bg)) return;
+
+    byYear[y].biogas.push(bg);
+    const mo = parseInt(r['Month']);
+    if (mo >= 1 && mo <= 12) monthlyByYear[y][mo].push(bg);
+
+    const tmp = parseFloat(r['Temperature (C)']); if (!isNaN(tmp)) { byYear[y].temp.push(tmp); correlTemp.push({x: +tmp.toFixed(1), y: +bg.toFixed(2)}); }
+    const dt = parseFloat(r['Digester Temp (C)']); if (!isNaN(dt)) byYear[y].digestTemp.push(dt);
+    const hm = parseFloat(r['Humidity (%)']); if (!isNaN(hm)) { byYear[y].humidity.push(hm); correlHumid.push({x: +hm.toFixed(1), y: +bg.toFixed(2)}); }
+    const cn = parseFloat(r['C/N Ratio']); if (!isNaN(cn)) byYear[y].cn.push(cn);
+    const el = parseFloat(r['Electricity Use (kWh)']); if (!isNaN(el)) byYear[y].elec.push(el);
+    const rl = parseFloat(r['Rainfall (mm)']); if (!isNaN(rl)) byYear[y].rainfall.push(rl);
+
+    SUBSTRATES.forEach(s => {
+      const v = parseFloat(r[s.key]); if (!isNaN(v)) byYear[y][s.key].push(v);
+    });
+  });
+
+  return { byYear, monthlyByYear, correlTemp, correlHumid, totalRows: rows.length };
+}
+
+// ── BUILD DASHBOARD ──
+function buildDashboard({ headers, rows }, filename) {
+  const stats = buildStats(rows);
+  document.getElementById('upload-screen').style.display = 'none';
+  document.getElementById('dashboard').style.display = 'block';
+  document.getElementById('loader').classList.remove('active');
+  document.getElementById('data-tag').textContent = `${stats.totalRows.toLocaleString()} records · ${filename}`;
+
+  renderKPIs(stats);
+  renderTrendChart(stats);
+  renderGrowthChart(stats);
+  renderMonthlyChart(stats);
+  renderSubstrateBars(stats);
+  renderSubstrateChart(stats);
+  renderEnvCharts(stats);
+  renderRangeChart(stats);
+  renderStatsTable(stats);
+  renderCorrelCharts(stats);
+}
+
+// ── CHART HELPERS ──
+const CHART_DEFAULTS = {
+  responsive: true, maintainAspectRatio: false,
+  plugins: { legend: { display: false } },
+  scales: {
+    x: { ticks: { color: '#8b949e', font: { size: 11 } }, grid: { color: 'rgba(255,255,255,0.06)' } },
+    y: { ticks: { color: '#8b949e', font: { size: 11 } }, grid: { color: 'rgba(255,255,255,0.06)' } }
+  }
+};
+
+function mkChart(id, config) {
+  const c = new Chart(document.getElementById(id), config);
+  charts.push(c);
+  return c;
+}
+
+// ── KPIs ──
+function renderKPIs(stats) {
+  const { byYear } = stats;
+  const allBiogas = YEARS.flatMap(y => byYear[y].biogas);
+  const avgAll = mean(allBiogas);
+  const avgByYear = YEARS.map(y => mean(byYear[y].biogas));
+  const best = YEARS[avgByYear.indexOf(Math.max(...avgByYear))];
+  const totalObs = YEARS.reduce((a,y) => a + byYear[y].biogas.length, 0);
+  const growth = ((avgByYear[4] - avgByYear[0]) / avgByYear[0] * 100).toFixed(1);
+  const avgCN = mean(YEARS.flatMap(y => byYear[y].cn));
+
+  const kpis = [
+    { label: '5-yr avg production', val: avgAll.toFixed(1), unit: 'm³/day', delta: null, cls: 'green' },
+    { label: 'Peak year', val: best, unit: 'highest avg output', delta: null, cls: 'blue' },
+    { label: 'Total observations', val: totalObs.toLocaleString(), unit: 'data records', delta: null, cls: 'purple' },
+    { label: '2020→2024 change', val: `${growth > 0 ? '+' : ''}${growth}%`, unit: 'cumulative growth', delta: null, cls: growth >= 0 ? 'green' : 'red' },
+    { label: 'Avg C/N ratio', val: avgCN.toFixed(2), unit: 'across 5 years', delta: null, cls: 'amber' },
+  ];
+
+  const grid = document.getElementById('kpi-grid');
+  grid.innerHTML = kpis.map(k => `
+    <div class="kpi ${k.cls}">
+      <div class="kpi-label">${k.label}</div>
+      <div class="kpi-val">${k.val}</div>
+      <div class="kpi-unit">${k.unit}</div>
+    </div>
+  `).join('');
+}
+
+// ── TREND CHART ──
+function renderTrendChart(stats) {
+  const avgs = YEARS.map(y => +mean(stats.byYear[y].biogas).toFixed(2));
+  mkChart('trendChart', {
+    type: 'bar',
+    data: {
+      labels: YEARS,
+      datasets: [{ data: avgs, backgroundColor: YEAR_COLORS, borderRadius: 5, borderSkipped: false }]
+    },
+    options: {
+      ...CHART_DEFAULTS,
+      scales: {
+        x: { ticks: { color: '#8b949e', font: { size: 12 } }, grid: { color: 'rgba(255,255,255,0.05)' } },
+        y: { ticks: { color: '#8b949e', font: { size: 11 }, callback: v => v.toFixed(1) }, grid: { color: 'rgba(255,255,255,0.05)' }, title: { display: true, text: 'm³/day', color: '#8b949e', font: { size: 11 } } }
+      },
+      plugins: {
+        legend: { display: false },
+        tooltip: { callbacks: { label: ctx => ` ${ctx.raw.toFixed(2)} m³/day` } }
+      }
+    }
+  });
+}
+
+// ── GROWTH CHART ──
+function renderGrowthChart(stats) {
+  const avgs = YEARS.map(y => mean(stats.byYear[y].biogas));
+  const growth = YEARS.slice(1).map((y, i) => +((avgs[i+1] - avgs[i]) / avgs[i] * 100).toFixed(2));
+  const colors = growth.map(g => g >= 0 ? '#00e5a0' : '#ef4444');
+  mkChart('growthChart', {
+    type: 'bar',
+    data: {
+      labels: YEARS.slice(1),
+      datasets: [{ data: growth, backgroundColor: colors, borderRadius: 5, borderSkipped: false }]
+    },
+    options: {
+      ...CHART_DEFAULTS,
+      scales: {
+        x: { ticks: { color: '#8b949e', font: { size: 12 } }, grid: { color: 'rgba(255,255,255,0.05)' } },
+        y: { ticks: { color: '#8b949e', font: { size: 11 }, callback: v => v + '%' }, grid: { color: 'rgba(255,255,255,0.05)' } }
+      },
+      plugins: {
+        legend: { display: false },
+        tooltip: { callbacks: { label: ctx => ` ${ctx.raw > 0 ? '+' : ''}${ctx.raw.toFixed(2)}%` } }
+      }
+    }
+  });
+}
+
+// ── MONTHLY CHART ──
+function renderMonthlyChart(stats) {
+  const legend = document.getElementById('monthly-legend');
+  legend.innerHTML = YEARS.map((y, i) => `
+    <div class="legend-item">
+      <span class="legend-dot" style="background:${YEAR_COLORS[i]}"></span>${y}
+    </div>`).join('');
+
+  const datasets = YEARS.map((y, i) => ({
+    label: y,
+    data: Array.from({length:12}, (_,m) => {
+      const arr = stats.monthlyByYear[y][m+1];
+      return arr && arr.length ? +mean(arr).toFixed(2) : null;
+    }),
+    borderColor: YEAR_COLORS[i],
+    backgroundColor: YEAR_COLORS[i] + '22',
+    borderWidth: 2,
+    pointRadius: 3,
+    tension: 0.4,
+    fill: false,
+    spanGaps: true
+  }));
+
+  mkChart('monthlyChart', {
+    type: 'line',
+    data: { labels: MONTHS, datasets },
+    options: {
+      ...CHART_DEFAULTS,
+      scales: {
+        x: { ticks: { color: '#8b949e', font: { size: 11 } }, grid: { color: 'rgba(255,255,255,0.05)' } },
+        y: { ticks: { color: '#8b949e', font: { size: 11 } }, grid: { color: 'rgba(255,255,255,0.05)' }, title: { display: true, text: 'avg m³/day', color: '#8b949e', font: { size: 11 } } }
+      },
+      plugins: { legend: { display: false } }
+    }
+  });
+}
+
+// ── SUBSTRATE BARS ──
+function renderSubstrateBars(stats) {
+  const avgs = SUBSTRATES.map(s => {
+    const all = YEARS.flatMap(y => stats.byYear[y][s.key]);
+    return { ...s, avg: mean(all) };
+  }).sort((a,b) => b.avg - a.avg);
+  const maxVal = Math.max(...avgs.map(a => a.avg));
+
+  document.getElementById('substrate-bars').innerHTML = avgs.map(s => `
+    <div class="substrate-row">
+      <div class="substrate-name">${s.label}</div>
+      <div class="substrate-bar-wrap">
+        <div class="substrate-bar" style="width:${(s.avg/maxVal*100).toFixed(1)}%;background:${s.color}"></div>
+      </div>
+      <div class="substrate-val">${s.avg.toFixed(1)} kg</div>
+    </div>
+  `).join('');
+}
+
+// ── SUBSTRATE STACKED ──
+function renderSubstrateChart(stats) {
+  const top5 = SUBSTRATES.slice(0, 5);
+  mkChart('substrateChart', {
+    type: 'bar',
+    data: {
+      labels: YEARS,
+      datasets: top5.map(s => ({
+        label: s.label,
+        data: YEARS.map(y => +mean(stats.byYear[y][s.key]).toFixed(2)),
+        backgroundColor: s.color + 'cc',
+        borderRadius: 3
+      }))
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: true, position: 'bottom', labels: { color: '#8b949e', font: { size: 10 }, boxWidth: 10, padding: 8 } } },
+      scales: {
+        x: { stacked: true, ticks: { color: '#8b949e', font: { size: 12 } }, grid: { color: 'rgba(255,255,255,0.05)' } },
+        y: { stacked: true, ticks: { color: '#8b949e', font: { size: 11 } }, grid: { color: 'rgba(255,255,255,0.05)' }, title: { display: true, text: 'avg kg/day', color: '#8b949e', font: { size: 11 } } }
+      }
+    }
+  });
+}
+
+// ── ENV CHARTS ──
+function renderEnvCharts(stats) {
+  const lineCfg = (label, color) => ({
+    type: 'line',
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { ticks: { color: '#8b949e', font: { size: 11 } }, grid: { color: 'rgba(255,255,255,0.05)' } },
+        y: { ticks: { color: '#8b949e', font: { size: 11 } }, grid: { color: 'rgba(255,255,255,0.05)' } }
+      }
+    }
+  });
+
+  const makeDS = (key, color) => YEARS.map(y => +mean(stats.byYear[y][key]).toFixed(2));
+
+  mkChart('digestTempChart', { type: 'line', data: { labels: YEARS, datasets: [{ data: makeDS('digestTemp', '#00e5a0'), borderColor: '#00e5a0', backgroundColor: '#00e5a022', borderWidth: 2, pointRadius: 4, tension: 0.4, fill: true }] }, options: { ...lineCfg().options, scales: { x: { ticks: { color: '#8b949e' }, grid: { color: 'rgba(255,255,255,0.05)' } }, y: { ticks: { color: '#8b949e', callback: v => v + '°C' }, grid: { color: 'rgba(255,255,255,0.05)' } } } } });
+  mkChart('cnChart', { type: 'line', data: { labels: YEARS, datasets: [{ data: makeDS('cn', '#f59e0b'), borderColor: '#f59e0b', backgroundColor: '#f59e0b22', borderWidth: 2, pointRadius: 4, tension: 0.4, fill: true }] }, options: { ...lineCfg().options } });
+  mkChart('elecChart', { type: 'line', data: { labels: YEARS, datasets: [{ data: makeDS('elec', '#a78bfa'), borderColor: '#a78bfa', backgroundColor: '#a78bfa22', borderWidth: 2, pointRadius: 4, tension: 0.4, fill: true }] }, options: { ...lineCfg().options, scales: { x: { ticks: { color: '#8b949e' }, grid: { color: 'rgba(255,255,255,0.05)' } }, y: { ticks: { color: '#8b949e', callback: v => v + ' kWh' }, grid: { color: 'rgba(255,255,255,0.05)' } } } } });
+}
+
+// ── RANGE CHART ──
+function renderRangeChart(stats) {
+  const mins = YEARS.map(y => +Math.min(...stats.byYear[y].biogas).toFixed(2));
+  const avgs = YEARS.map(y => +mean(stats.byYear[y].biogas).toFixed(2));
+  const maxs = YEARS.map(y => +Math.max(...stats.byYear[y].biogas).toFixed(2));
+
+  mkChart('rangeChart', {
+    type: 'bar',
+    data: {
+      labels: YEARS,
+      datasets: [
+        { label: 'Range', data: YEARS.map((y,i) => [mins[i], maxs[i]]), backgroundColor: YEAR_COLORS.map(c => c + '44'), borderColor: YEAR_COLORS, borderWidth: 1.5, borderRadius: 3, borderSkipped: false },
+        { label: 'Mean', data: avgs, type: 'line', borderColor: '#ffffff', backgroundColor: '#ffffff', pointRadius: 5, pointBackgroundColor: '#ffffff', borderWidth: 2, tension: 0 }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: true, position: 'bottom', labels: { color: '#8b949e', font: { size: 10 }, boxWidth: 10, padding: 8 } } },
+      scales: {
+        x: { ticks: { color: '#8b949e', font: { size: 12 } }, grid: { color: 'rgba(255,255,255,0.05)' } },
+        y: { ticks: { color: '#8b949e', font: { size: 11 } }, grid: { color: 'rgba(255,255,255,0.05)' }, title: { display: true, text: 'm³/day', color: '#8b949e', font: { size: 11 } } }
+      }
+    }
+  });
+}
+
+// ── STATS TABLE ──
+function renderStatsTable(stats) {
+  const rows = YEARS.map(y => {
+    const bg = stats.byYear[y].biogas;
+    return {
+      y, n: bg.length,
+      avg: mean(bg).toFixed(2),
+      min: Math.min(...bg).toFixed(2),
+      max: Math.max(...bg).toFixed(2),
+      sd: stddev(bg).toFixed(2)
+    };
+  });
+
+  document.getElementById('stats-table').innerHTML = `
+    <thead>
+      <tr>
+        <th>Year</th><th>Records</th><th>Mean</th><th>Min</th><th>Max</th><th>Std Dev</th>
+      </tr>
+    </thead>
+    <tbody>
+      ${rows.map((r,i) => `
+        <tr>
+          <td style="color:${YEAR_COLORS[i]};font-family:'DM Mono',monospace;font-size:12px">${r.y}</td>
+          <td>${r.n.toLocaleString()}</td>
+          <td class="mono-val">${r.avg}</td>
+          <td>${r.min}</td>
+          <td>${r.max}</td>
+          <td>${r.sd}</td>
+        </tr>`).join('')}
+    </tbody>`;
+}
+
+// ── CORRELATION CHARTS ──
+function renderCorrelCharts(stats) {
+  const sample = arr => arr.length > 500 ? arr.filter((_,i) => i % Math.floor(arr.length/500) === 0) : arr;
+
+  mkChart('tempCorrelChart', {
+    type: 'scatter',
+    data: { datasets: [{ data: sample(stats.correlTemp), backgroundColor: '#00e5a066', pointRadius: 3 }] },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { ticks: { color: '#8b949e', font: { size: 11 } }, grid: { color: 'rgba(255,255,255,0.05)' }, title: { display: true, text: 'Temperature (°C)', color: '#8b949e', font: { size: 11 } } },
+        y: { ticks: { color: '#8b949e', font: { size: 11 } }, grid: { color: 'rgba(255,255,255,0.05)' }, title: { display: true, text: 'Biogas (m³/day)', color: '#8b949e', font: { size: 11 } } }
+      }
+    }
+  });
+
+  mkChart('humidCorrelChart', {
+    type: 'scatter',
+    data: { datasets: [{ data: sample(stats.correlHumid), backgroundColor: '#a78bfa66', pointRadius: 3 }] },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { ticks: { color: '#8b949e', font: { size: 11 } }, grid: { color: 'rgba(255,255,255,0.05)' }, title: { display: true, text: 'Humidity (%)', color: '#8b949e', font: { size: 11 } } },
+        y: { ticks: { color: '#8b949e', font: { size: 11 } }, grid: { color: 'rgba(255,255,255,0.05)' }, title: { display: true, text: 'Biogas (m³/day)', color: '#8b949e', font: { size: 11 } } }
+      }
+    }
+  });
+}
+
+// ── RESET ──
+function resetDashboard() {
+  charts.forEach(c => c.destroy());
+  charts = [];
+  document.getElementById('dashboard').style.display = 'none';
+  document.getElementById('upload-screen').style.display = 'flex';
+  document.getElementById('file-input').value = '';
+}
+</script>
+</body>
+</html>
